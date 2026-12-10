@@ -14,3 +14,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/citas', [CitaController::class, 'store']);
     Route::patch('/citas/{cita}/cancelar', [CitaController::class, 'cancelar']);
 });
+
+Route::get('/horas-libres', [CitaController::class, 'horasLibres']);

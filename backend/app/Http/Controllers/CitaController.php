@@ -101,4 +101,59 @@ class CitaController extends Controller
 
         return response()->json($cita);
     }
+
+        // Devuelve las horas libres de un día para que el paciente elija
+    public function horasLibres(Request $request)
+    {
+        $datos = $request->validate([
+            'fecha' => ['required', 'date', 'after_or_equal:today'],
+        ]);
+
+        $dia = Carbon::parse($datos['fecha']);
+        $fecha = $dia->toDateString();
+
+        // Horarios que el doctor atiende ese día de la semana
+        $horarios = disponibilidad::where('dia_semana', $dia->dayOfWeek)
+            ->where('activo', true)
+            ->orderBy('hora_inicio')
+            ->get();
+
+        // Citas ya ocupadas ese día (las canceladas no cuentan)
+        $ocupadas = cita::where('fecha', $fecha)
+            ->where('estado', '!=', 'cancelada')
+            ->get();
+
+        $libres = [];
+
+        foreach ($horarios as $horario) {
+            $inicio = Carbon::parse($fecha . ' ' . $horario->hora_inicio);
+            $finHorario = Carbon::parse($fecha . ' ' . $horario->hora_fin);
+
+            // Corta el horario en bloques (por ejemplo, de 30 minutos)
+            while ($inicio->copy()->addMinutes($horario->duracion_bloque_min)->lte($finHorario)) {
+                $finBloque = $inicio->copy()->addMinutes($horario->duracion_bloque_min);
+
+                // ¿Este bloque se cruza con alguna cita ocupada?
+                $choca = $ocupadas->contains(function ($c) use ($fecha, $inicio, $finBloque) {
+                    $citaInicio = Carbon::parse($fecha . ' ' . $c->hora_inicio);
+                    $citaFin = Carbon::parse($fecha . ' ' . $c->hora_fin);
+                    return $citaInicio->lt($finBloque) && $citaFin->gt($inicio);
+                });
+
+                // Si el día es hoy, no se ofrecen horas que ya pasaron
+                $yaPaso = $inicio->lte(now());
+
+                if (!$choca && !$yaPaso) {
+                    $libres[] = $inicio->format('H:i');
+                }
+
+                $inicio->addMinutes($horario->duracion_bloque_min);
+            }
+        }
+
+        return response()->json([
+            'fecha' => $fecha,
+            'horas_libres' => $libres,
+        ]);
+    }
 }
