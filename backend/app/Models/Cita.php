@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class cita extends Model
+class Cita extends Model
 {
     protected $table = 'cita';
 
@@ -16,6 +16,7 @@ class cita extends Model
         'hora_fin',
         'motivo',
         'estado',
+        'recordatorio_enviado',
     ];
 
     public function paciente(): BelongsTo

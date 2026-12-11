@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\cita;
+use App\Models\Cita;
 use Illuminate\Http\Request;
-use App\Models\disponibilidad;
+use App\Models\Disponibilidad;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -13,7 +13,7 @@ class CitaController extends Controller
     // Devuelve las citas del paciente que está conectado
     public function misCitas(Request $request)
     {
-        $citas = cita::where('paciente_id', $request->user()->id)
+        $citas = Cita::where('paciente_id', $request->user()->id)
             ->orderBy('fecha', 'desc')
             ->orderBy('hora_inicio', 'desc')
             ->get();
@@ -34,7 +34,7 @@ class CitaController extends Controller
         // 2. ¿Ese día el doctor atiende a esa hora?
         $dia = Carbon::parse($datos['fecha'])->dayOfWeek; // 0 = domingo ... 6 = sábado
 
-        $horario = disponibilidad::where('dia_semana', $dia)
+        $horario = Disponibilidad::where('dia_semana', $dia)
             ->where('activo', true)
             ->where('hora_inicio', '<=', $datos['hora_inicio'])
             ->where('hora_fin', '>', $datos['hora_inicio'])
@@ -55,9 +55,9 @@ class CitaController extends Controller
         // 4. Guardar dentro de una transacción, revisando que la hora siga libre
         $nueva = DB::transaction(function () use ($request, $datos, $horario, $inicio, $fin) {
             // Bloquea el horario: si dos pacientes reservan a la vez, el segundo espera
-            disponibilidad::where('id', $horario->id)->lockForUpdate()->first();
+            Disponibilidad::where('id', $horario->id)->lockForUpdate()->first();
 
-            $ocupada = cita::where('fecha', $datos['fecha'])
+            $ocupada = Cita::where('fecha', $datos['fecha'])
                 ->where('estado', '!=', 'cancelada')
                 ->where('hora_inicio', '<', $fin->format('H:i:s'))
                 ->where('hora_fin', '>', $inicio->format('H:i:s'))
@@ -67,7 +67,7 @@ class CitaController extends Controller
                 return null;
             }
 
-            return cita::create([
+            return Cita::create([
                 'paciente_id' => $request->user()->id,
                 'fecha'       => $datos['fecha'],
                 'hora_inicio' => $inicio->format('H:i:s'),
@@ -84,8 +84,96 @@ class CitaController extends Controller
         return response()->json($nueva, 201);
     }
 
+    // Reagenda una cita del paciente conectado
+public function reagendar(Request $request, Cita $cita)
+{
+    // Verificar que la cita pertenezca al paciente
+    if ((int) $cita->paciente_id !== (int) $request->user()->id) {
+        return response()->json([
+            'mensaje' => 'No tiene permiso para reagendar esta cita.'
+        ], 403);
+    }
+
+    // Solo se pueden reagendar citas confirmadas
+    if ($cita->estado !== 'confirmada') {
+        return response()->json([
+            'mensaje' => 'Esta cita no se puede reagendar.'
+        ], 422);
+    }
+
+    // Validar la nueva fecha y hora
+    $datos = $request->validate([
+        'fecha' => ['required', 'date', 'after_or_equal:today'],
+        'hora_inicio' => ['required', 'date_format:H:i'],
+    ]);
+
+    // Buscar el horario de atención del doctor
+    $dia = Carbon::parse($datos['fecha'])->dayOfWeek;
+
+    $horario = Disponibilidad::where('dia_semana', $dia)
+        ->where('activo', true)
+        ->where('hora_inicio', '<=', $datos['hora_inicio'])
+        ->where('hora_fin', '>', $datos['hora_inicio'])
+        ->first();
+
+    if (!$horario) {
+        return response()->json([
+            'mensaje' => 'El doctor no atiende a esa hora.'
+        ], 422);
+    }
+
+    // Calcular la hora de finalización
+    $inicio = Carbon::createFromFormat('H:i', $datos['hora_inicio']);
+    $fin = $inicio->copy()->addMinutes($horario->duracion_bloque_min);
+
+    if ($fin->format('H:i:s') > $horario->hora_fin) {
+        return response()->json([
+            'mensaje' => 'La cita supera el horario de atención.'
+        ], 422);
+    }
+
+    // Actualizar la cita verificando que el nuevo horario esté libre
+    $actualizada = DB::transaction(function () use (
+        $cita, $datos, $horario, $inicio, $fin
+    ) {
+        Disponibilidad::where('id', $horario->id)
+            ->lockForUpdate()
+            ->first();
+
+        $ocupada = Cita::where('fecha', $datos['fecha'])
+            ->where('id', '!=', $cita->id)
+            ->where('estado', '!=', 'cancelada')
+            ->where('hora_inicio', '<', $fin->format('H:i:s'))
+            ->where('hora_fin', '>', $inicio->format('H:i:s'))
+            ->exists();
+
+        if ($ocupada) {
+            return false;
+        }
+
+        $cita->update([
+            'fecha' => $datos['fecha'],
+            'hora_inicio' => $inicio->format('H:i:s'),
+            'hora_fin' => $fin->format('H:i:s'),
+        ]);
+
+        return true;
+    });
+
+    if (!$actualizada) {
+        return response()->json([
+            'mensaje' => 'Esa hora ya fue reservada.'
+        ], 409);
+    }
+
+    return response()->json([
+        'mensaje' => 'Cita reagendada correctamente.',
+        'cita' => $cita->fresh()
+    ]);
+}
+
         // Cancela una cita del paciente que está conectado
-    public function cancelar(Request $request, cita $cita)
+    public function cancelar(Request $request, Cita $cita)
     {
         // Solo el dueño de la cita puede cancelarla
         if ((int) $cita->paciente_id !== (int) $request->user()->id) {
@@ -113,13 +201,13 @@ class CitaController extends Controller
         $fecha = $dia->toDateString();
 
         // Horarios que el doctor atiende ese día de la semana
-        $horarios = disponibilidad::where('dia_semana', $dia->dayOfWeek)
+        $horarios = Disponibilidad::where('dia_semana', $dia->dayOfWeek)
             ->where('activo', true)
             ->orderBy('hora_inicio')
             ->get();
 
         // Citas ya ocupadas ese día (las canceladas no cuentan)
-        $ocupadas = cita::where('fecha', $fecha)
+        $ocupadas = Cita::where('fecha', $fecha)
             ->where('estado', '!=', 'cancelada')
             ->get();
 

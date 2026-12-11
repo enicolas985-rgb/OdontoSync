@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class disponibilidad extends Model
+class Disponibilidad extends Model
 {
     protected $table = 'disponibilidad';
 
@@ -19,6 +19,8 @@ class disponibilidad extends Model
     protected function casts(): array
     {
         return [
+            'dia_semana' => 'integer',
+            'duracion_bloque_min' => 'integer',
             'activo' => 'boolean',
         ];
     }
