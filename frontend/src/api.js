@@ -15,6 +15,12 @@ export async function pedir(ruta, opciones = {}) {
 
   const datos = await respuesta.json().catch(() => ({}));
 
+  if (respuesta.status === 401) {
+    localStorage.removeItem("token");
+    window.location.href = "/login";
+    throw new Error("Debes iniciar sesión para continuar.");
+  }
+
   if (!respuesta.ok) {
     throw new Error(datos.mensaje || datos.message || "Ocurrió un error");
   }
