@@ -36,6 +36,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // ===== RESERVAS DEL PACIENTE =====
 
     Route::get('/mis-citas', [CitaController::class, 'misCitas']);
+     Route::get('/citas/slots', [CitaController::class, 'slots']);
     Route::post('/citas', [CitaController::class, 'store']);
     Route::patch('/citas/{cita}/cancelar', [CitaController::class, 'cancelar']);
     Route::patch('/citas/{cita}/reagendar', [CitaController::class, 'reagendar']);
