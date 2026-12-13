@@ -1,0 +1,58 @@
+import { useState } from "react";
+import { useAuth } from "../context/useAuth";
+import CitasAgendadas from "./CitasAgendadas";
+import HorariosAdmin from "../components/HorariosAdmin";
+import { Link } from "react-router-dom";
+import "./AdminPanel.css";
+
+export default function AdminPanel() {
+  const { user, logout } = useAuth();
+  const [vistaActiva, setVistaActiva] = useState("agenda");
+
+  return (
+    <div className="admin-layout">
+      <header className="admin-header">
+        <div>
+          <h1>Panel Clínico Odontológico</h1>
+          <p className="admin-subtitle">
+            Dr(a). <strong>{user?.name}</strong> · Gestión de Agenda e Informes
+          </p>
+        </div>
+        <Link to="/" className="nav-link">
+          Inicio
+        </Link>
+        <button type="button" className="btn btn-outline" onClick={logout}>
+          Cerrar sesión
+        </button>
+      </header>
+
+      <main className="admin-container">
+        <nav className="admin-subnav-bar" aria-label="Navegación del panel">
+          <button
+            type="button"
+            className={`nav-link ${vistaActiva === "agenda" ? "active" : ""}`}
+            onClick={() => setVistaActiva("agenda")}
+          >
+            Agenda de Citas
+          </button>
+          <button
+            type="button"
+            className={`nav-link ${vistaActiva === "disponibilidad" ? "active" : ""}`}
+            onClick={() => setVistaActiva("disponibilidad")}
+          >
+            Disponibilidad
+          </button>
+        </nav>
+
+        {vistaActiva === "agenda" ? (
+          <CitasAgendadas />
+        ) : (
+          <section className="admin-bloques-card">
+            <h2>Crear Bloques de Disponibilidad</h2>
+            <HorariosAdmin />
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
