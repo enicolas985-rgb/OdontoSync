@@ -18,33 +18,32 @@ export default function AdminPanel() {
             Dr(a). <strong>{user?.name}</strong> · Gestión de Agenda e Informes
           </p>
         </div>
-
-        <nav className="admin-tabs" aria-label="Secciones del panel">
-          <button
-            type="button"
-            className={`btn ${vistaActiva === "agenda" ? "btn-primary" : "btn-ghost"}`}
-            onClick={() => setVistaActiva("agenda")}
-          >
-            Agenda de Citas
-          </button>
-          <button
-            type="button"
-            className={`btn ${vistaActiva === "disponibilidad" ? "btn-primary" : "btn-ghost"}`}
-            onClick={() => setVistaActiva("disponibilidad")}
-          >
-            Disponibilidad
-          </button>
-          <Link to="/" className="nav-link">
-            Inicio
-          </Link>
-        </nav>
-
+        <Link to="/" className="nav-link">
+          Inicio
+        </Link>
         <button type="button" className="btn btn-outline" onClick={logout}>
           Cerrar sesión
         </button>
       </header>
 
       <main className="admin-container">
+        <nav className="admin-subnav-bar" aria-label="Navegación del panel">
+          <button
+            type="button"
+            className={`nav-link ${vistaActiva === "agenda" ? "active" : ""}`}
+            onClick={() => setVistaActiva("agenda")}
+          >
+            Agenda de Citas
+          </button>
+          <button
+            type="button"
+            className={`nav-link ${vistaActiva === "disponibilidad" ? "active" : ""}`}
+            onClick={() => setVistaActiva("disponibilidad")}
+          >
+            Disponibilidad
+          </button>
+        </nav>
+
         {vistaActiva === "agenda" ? (
           <CitasAgendadas />
         ) : (

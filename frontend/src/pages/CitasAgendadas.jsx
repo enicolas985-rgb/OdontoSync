@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import api from "../api/axios";
 import BotonDescargarPdf from "../components/BotonDescargarPdf";
 
@@ -35,28 +35,47 @@ export default function AgendaCitasAdmin() {
 
   const [citaVistaInforme, setCitaVistaInforme] = useState(null);
 
-  const cargarCitas = useCallback(async () => {
-    setCargando(true);
-    setErrorCarga("");
-    try {
-      const params = {};
-      if (fechaFiltro) params.fecha = fechaFiltro;
-      if (estadoFiltro) params.estado = estadoFiltro;
-
-      const { data } = await api.get("/admin/citas", { params });
-      setCitas(data.citas || []);
-    } catch (err) {
-      setErrorCarga(
-        err.response?.data?.message || "Error al cargar la agenda clínica.",
-      );
-    } finally {
-      setCargando(false);
-    }
-  }, [fechaFiltro, estadoFiltro]);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
-    cargarCitas();
-  }, [cargarCitas]);
+    let cancelado = false;
+
+    const fetchCitas = async () => {
+      setCargando(true);
+      setErrorCarga("");
+
+      try {
+        const params = {};
+        if (fechaFiltro) params.fecha = fechaFiltro;
+        if (estadoFiltro) params.estado = estadoFiltro;
+
+        const { data } = await api.get("/admin/citas", { params });
+        if (!cancelado) {
+          setCitas(data.citas || []);
+        }
+      } catch (err) {
+        if (!cancelado) {
+          setErrorCarga(
+            err.response?.data?.message || "Error al cargar la agenda clínica.",
+          );
+        }
+      } finally {
+        if (!cancelado) {
+          setCargando(false);
+        }
+      }
+    };
+
+    fetchCitas();
+
+    return () => {
+      cancelado = true;
+    };
+  }, [fechaFiltro, estadoFiltro, refreshTrigger]);
+
+  const cargarCitas = () => {
+    setRefreshTrigger((prev) => prev + 1);
+  };
 
   const abrirModalAtencion = (cita) => {
     setCitaEnAtencion(cita);
