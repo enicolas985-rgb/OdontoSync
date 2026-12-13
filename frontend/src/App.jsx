@@ -4,7 +4,6 @@ import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import AdminPanel from "./pages/AdminPanel";
-import AdminDashboard from "./pages/AdminDashboard";
 import PortalPaciente from "./pages/PortalPaciente";
 
 export default function App() {
