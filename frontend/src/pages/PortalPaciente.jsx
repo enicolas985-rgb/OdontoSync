@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { pedir } from "../api";
 import { useAuth } from "../context/useAuth";
+import { Link } from "react-router-dom";
 import "./PortalPaciente.css";
 
 export default function PortalPaciente() {
@@ -118,7 +119,10 @@ export default function PortalPaciente() {
   return (
     <div className="pp-page">
       <header className="pp-header">
-        <span className="pp-logo">🦷 OdontoSync</span>
+        <span className="pp-logo"> OdontoSync</span>
+        <Link to="/" className="nav-link">
+          Inicio
+        </Link>
         <button className="pp-btn pp-claro" onClick={logout}>
           Cerrar sesión
         </button>
