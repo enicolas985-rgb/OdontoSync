@@ -10,8 +10,9 @@ class informeClinico extends Model
     protected $fillable = [
         'cita_id',
         'diagnostico',
-        'tratamiento',
-        'observaciones'
+        'procedimiento_realizado',
+        'receta_medica',
+        'recomendaciones',
     ];
     public function cita()
     {

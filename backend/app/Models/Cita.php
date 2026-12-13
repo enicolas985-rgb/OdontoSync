@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Cita extends Model
 {
     protected $table = 'cita';
-
     protected $fillable = [
         'paciente_id',
         'fecha',
@@ -22,5 +21,9 @@ class Cita extends Model
     public function paciente(): BelongsTo
     {
         return $this->belongsTo(User::class, 'paciente_id');
+    }
+    public function informe()
+    {
+        return $this->hasOne(informeClinico::class, 'cita_id');
     }
 }

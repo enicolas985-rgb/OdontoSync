@@ -3,7 +3,7 @@ import RutaProtegida from "./components/RutaProtegida";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-import AdminDashboard from "./pages/AdminDashboard";
+import AdminPanel from "./pages/AdminPanel";
 import PortalPaciente from "./pages/PortalPaciente";
 
 export default function App() {
@@ -17,7 +17,7 @@ export default function App() {
         path="/admin"
         element={
           <RutaProtegida rolesPermitidos={["doctor"]}>
-            <AdminDashboard />
+            <AdminPanel />
           </RutaProtegida>
         }
       />
