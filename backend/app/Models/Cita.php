@@ -3,18 +3,22 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class cita extends Model
+class Cita extends Model
 {
     protected $table = 'cita';
     protected $fillable = [
         'paciente_id',
         'fecha',
         'hora_inicio',
-        'hora_fin','motivo',
-        'estado','recordatorio_enviado'
+        'hora_fin',
+        'motivo',
+        'estado',
+        'recordatorio_enviado',
     ];
-    public function paciente()
+
+    public function paciente(): BelongsTo
     {
         return $this->belongsTo(User::class, 'paciente_id');
     }

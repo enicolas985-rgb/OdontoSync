@@ -4,21 +4,26 @@ import { AuthContext } from "./useAuth.js";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() =>
+    Boolean(localStorage.getItem("token")),
+  );
 
   useEffect(() => {
     const token = localStorage.getItem("token");
-    if (token) {
-      api
-        .get("/me")
-        .then((res) => setUser(res.data))
-        .catch(() => {
-          localStorage.removeItem("token");
-          setUser(null);
-        })
-        .finally(() => setLoading(false));
+    if (!token) {
+      return;
     }
+
+    api
+      .get("/me")
+      .then((res) => setUser(res.data?.user ?? res.data))
+      .catch(() => {
+        localStorage.removeItem("token");
+        setUser(null);
+      })
+      .finally(() => setLoading(false));
   }, []);
+
   const login = async (email, password) => {
     const { data } = await api.post("/login", { email, password });
     localStorage.setItem("token", data.token);
@@ -32,6 +37,7 @@ export function AuthProvider({ children }) {
     setUser(data.user);
     return data.user;
   };
+
   const logout = async () => {
     try {
       await api.post("/logout");
@@ -40,6 +46,7 @@ export function AuthProvider({ children }) {
       setUser(null);
     }
   };
+
   return (
     <AuthContext.Provider value={{ user, loading, login, register, logout }}>
       {children}

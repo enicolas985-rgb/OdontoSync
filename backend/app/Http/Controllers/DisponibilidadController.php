@@ -71,4 +71,20 @@ class DisponibilidadController extends Controller
             ->where('hora_fin', '>', $inicio . ':00')
             ->exists();
     }
+    public function activas()
+{
+    $horarios = Disponibilidad::where('activo', true)
+        ->orderBy('dia_semana')
+        ->orderBy('hora_inicio')
+        ->get([
+            'id',
+            'dia_semana',
+            'hora_inicio',
+            'hora_fin',
+            'duracion_bloque_min',
+            'activo',
+        ]);
+
+    return response()->json($horarios);
+}
 }

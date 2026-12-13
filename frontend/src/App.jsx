@@ -1,56 +1,38 @@
-import { Route, Routes, Navigate } from "react-router-dom";
-import { useAuth } from "./context/useAuth.js";
-import Login from "./pages/Login.jsx";
-import Register from "./pages/Register.jsx";
+import { Routes, Route, Navigate } from "react-router-dom";
+import RutaProtegida from "./components/RutaProtegida";
+import Landing from "./pages/Landing";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
 import AdminPanel from "./pages/AdminPanel";
-import "./App.css";
+import AdminDashboard from "./pages/AdminDashboard";
+import PortalPaciente from "./pages/PortalPaciente";
 
-function RutaProtegida({ children, soloDoctor = false }) {
-  const { user, loading } = useAuth();
-
-  if (loading) return <p>Cargando...</p>;
-  if (!user) return <Navigate to="/login" />;
-  if (soloDoctor && user.rol !== "doctor") return <Navigate to="/mis-citas" />;
-  return children;
-}
-function PanelTemporal({ titulo }) {
-  const { user, logout } = useAuth();
-  return (
-    <div>
-      <h1>{titulo}</h1>
-      <p>
-        Bienvenido, <strong>{user?.name}</strong> (Rol: {user?.rol})
-      </p>
-      <button onClick={logout}>Cerrar Sesión</button>
-    </div>
-  );
-}
-
-function App() {
+export default function App() {
   return (
     <Routes>
+      <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route
-        path="/mis-citas"
-        element={
-          <RutaProtegida>
-            <PanelTemporal titulo="Panel del paciente" />
-          </RutaProtegida>
-        }
-      />
+
       <Route
         path="/admin"
         element={
-          <RutaProtegida soloDoctor>
+          <RutaProtegida rolesPermitidos={["doctor"]}>
             <AdminPanel />
           </RutaProtegida>
         }
       />
 
-      <Route path="*" element={<Navigate to="/login" />} />
+      <Route
+        path="/mis-citas"
+        element={
+          <RutaProtegida>
+            <PortalPaciente />
+          </RutaProtegida>
+        }
+      />
+
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
-
-export default App;

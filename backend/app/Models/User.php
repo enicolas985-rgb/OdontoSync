@@ -32,6 +32,6 @@ class User extends Authenticatable
         ];
     }
     public function citas(){
-        return $this->hasMany(cita::class);
+        return $this->hasMany(Cita::class);
     }
 }
